@@ -1,0 +1,47 @@
+# Byte-compiled / cache files
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Jupyter notebook checkpoints
+.ipynb_checkpoints/
+
+# Virtual environment directories
+.env/
+.venv/
+env/
+venv/
+*.egg-info/
+
+# FEM / simulation output files
+*.xdmf
+*.xmf
+*.h5
+*.hdf5
+*.vtk
+*.vtu
+*.pvtu
+*.pvd
+*.pvtu
+*.xml
+*.xdmf*
+*.mesh
+*.xdmf_cache/
+
+# Large numerical data dumps
+*.npy
+*.npz
+*.mat
+*.csv
+*.dat
+*.out
+
+# Logs
+*.log
+*.err
+*.out
+
+# OS-specific clutter
+.DS_Store
+Thumbs.db
