@@ -125,7 +125,7 @@ def H(u, upc):
     ----------
     u : array_like
         Temperature value
-    upc : float
+    upc : float # change to be a array_like u
         Phase change threshold.
 
     Returns

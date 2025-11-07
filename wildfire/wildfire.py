@@ -19,7 +19,7 @@ class Fire:
             Diffusion parameter :math:`\kappa`.
         eps : float
             Inverse of activation energy :math:`\varepsilon`.
-        upc : float
+        upc : float # change to be a array_like u
             Phase change threshold paramenter :math:`u_{pc}'.
         alp : float
             Natural convection parameter :math:`\alpha'.
