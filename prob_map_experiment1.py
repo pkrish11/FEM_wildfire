@@ -172,7 +172,7 @@ def plot_heatmaps_over_time(data, times_extracted, save, cmap='viridis', show_gr
     cbar = fig.colorbar(im, ax=axes.ravel().tolist(), shrink=0.9, pad=0.02)
     cbar.set_label("Risk Index")
 
-    plt.tight_layout()
+    # plt.tight_layout()
     plt.show()
     
     if save[0]:
@@ -261,17 +261,17 @@ alpha = 1e-3
 q = 1
 x_min, x_max, Nx = 0, 40, 128
 y_min, y_max, Ny = 0, 40, 128
-t_min, t_max, Nt = 0, 10, 100
+t_min, t_max, Nt = 0, 20, 200
 
 model_params = [kappa, eps, alpha, q]
 time_and_space_params = [x_min, x_max, y_min, y_max, t_min, t_max, Nx, Ny, Nt]
 
 # --- control flags ---
-vary_wind = [False, "constant", np.pi/4, np.pi/4]
-vary_position = [True, "gaussian", 1., 3.0]
-save = [True, "toy_position_map.npy", "toy_position_directions.npy", "toy_position_times.npy"]
+vary_wind = [True, "constant", np.pi/4, 0]
+vary_position = [False, "gaussian", 1., 3.0]
+save = [True, "test.npy", "test.npy", "test.npy"]
 
-times_to_extract = np.array([t_max])
+times_to_extract = np.array([10, 20])
 num_trials = 100
 
 # --- material properties ---
@@ -302,6 +302,6 @@ grid_dim = (64, 64)
 risk_index = compute_probabilities(grid_dim, result, time_and_space_params)
 
 # --- Plot ---
-save_fig = [True, "toy_riskMap_plot_position.png"]  # FIXED variable name (was sav_fig)
+save_fig = [True, "test.png"]  
 plot_heatmaps_over_time(risk_index, times_extracted, save_fig, cmap="viridis")
 

@@ -132,7 +132,7 @@ def compute_probabilities(grid_dim, result, time_and_space_params):
     factor_x , factor_y = int(Nx/grid_dim[0]), int(Ny/grid_dim[1])
     risk_index = sum_per_dof.reshape(num_times, grid_dim[0], factor_x, grid_dim[1], factor_y).sum(axis=(2,4)) # reshape and sum
 
-    # choice of counting risk index -> divide the sum in each grid block by (num_trials * number of difs per grid block)
+    # choice of counting risk index -> divide the sum in each grid block by (num_trials * number of dofs per grid block)
     risk_index = risk_index / (num_trials*factor_x * factor_y)
 
     return risk_index
@@ -179,3 +179,32 @@ def plot_heatmaps_over_time(data, times_extracted, save, cmap='viridis', show_gr
     
     if save[0]:
         fig.savefig(save[1], )
+
+# define a class with several parameters, which can be passed into run_sim or run_trials 
+# finish up later.
+"""
+class sim_parameters:
+    def __init__(physical_params):
+        self.kappa, self.eps, self.alp, self.q = model_params
+        self.x_min, self.x_max, self.y_min, self.y_max, self.t_min, self.t_max, self.Nx, self.Ny, self.Nt = time_and_space_params
+        # Numerical #
+        # Default params
+        self.space_method = 'FD'
+        self.acc = 2
+        self.sparse = False
+        # Time
+        self.time_method = 'RK4'
+        self.last = False
+
+        self.physical_parameters =  {    
+        'kap': kappa, # diffusion coefficient
+        'eps': eps, # inverse of activation energy
+        'upc': upc_arr, # u phase change
+        'q': q, # reaction heat
+        'alp': alp, # natural convection,
+        # Domain
+        'x_lim': (x_min, x_max), # x-axis domain 
+        'y_lim': (y_min, y_max), # y-axis domain
+        't_lim': (t_min, t_max) # time domain
+    }
+"""
