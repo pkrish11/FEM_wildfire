@@ -2,20 +2,88 @@ import scipy.optimize as opt
 import numpy as np
 import matplotlib.pyplot as plt
 import skimage.draw as draw
+from scipy.ndimage import zoom, gaussian_filter
+from itertools import product
+
+def get_crns(num_fields_total, num_fields_wanted):
+    crns = []
+    while (len(crns) < num_fields_wanted):
+        rand = np.random.randint(low=0, high=num_fields_total)
+        if rand not in crns:
+            crns.append(rand)
+    crns = np.asarray(crns)
+    return crns
+
+def get_cvar_value(alpha, asset_map, fuel_fields, asset_weight):
+    burn_mask = (fuel_fields <= 1e-3) # get boolean mask (trials, Nx, Ny) sized, of wherever DOF has been burnt
+    metrics = np.zeros(burn_mask.shape[0])
+    for i in range(burn_mask.shape[0]):
+        smoothed_burn = gaussian_filter(burn_mask[i, :, :], sigma=1)
+        weighted_metric = np.sum(smoothed_burn * np.exp(asset_map * asset_weight), axis=(0,1))
+        metrics[i] = weighted_metric
+    
+    y = np.sort(metrics)
+    k = int(np.ceil(alpha * len(y))) - 1  
+    tail = y[k:]
+    cVar = tail.mean()
+
+    return cVar
+
 
 def reshape_map(assetMap, riskMap):
     Nx, Ny = int(assetMap.shape[0] // riskMap.shape[0]) , int(assetMap.shape[1] // riskMap.shape[1])
     assetMap_re = assetMap.reshape(riskMap.shape[0], Nx, riskMap.shape[1], Ny).sum(axis=(1,3)) / (Nx * Ny) # reshaped risk map
     return assetMap_re
-    
-def get_constraint_matrix(start_time, min_time, end_time):
+
+def get_subset(x0, grid_size, step, start_time, min_time, end_time):
+    x1 = np.arange(x0[0]-grid_size, x0[0]+grid_size, step=step) ## get 1d arrays imposing only bounds on each spray time.
+    x2 = np.arange(x0[1]-grid_size, x0[1]+grid_size, step=step)
+    x3 = np.arange(x0[2]-grid_size, x0[2]+grid_size, step=step)
+    x4 = np.arange(x0[3]-grid_size, x0[3]+grid_size, step=step)
+
+    grid = np.array(list(product(x1, x2, x3, x4)))
+    lb, ub, A = get_constraint_matrix(start_time, min_time, end_time)
+    X = A @ grid.T
+    mask = (X >= lb[:, None]) & (X <= ub[:, None])  # (4,num_points) sized mask of Boolean values
+    feasible_points_mask = mask.all(axis=0) # (num_points, ) sized mask of indices
+    feasible_set = grid[feasible_points_mask]
+
+    return feasible_set
+
+def get_feasible_set(start_time, min_time, end_time, step=5):
+    """
+    method to get feasible set of points, in integer discretizations. will also print number of points.
+    assumes 4 sprays.
+    step equals the size of grid to check, default is 5.
+    """
+    x1 = np.arange(min_time, (end_time-(3*min_time))+1, step=step) ## get 1d arrays imposing only bounds on each spray time.
+    x2 = np.arange(2*min_time, (end_time-(2*min_time))+1, step=step)
+    x3 = np.arange(3*min_time, (end_time-(1*min_time))+1, step=step)
+    x4 = np.arange(4*min_time, end_time+1, step=step)
+
+    grid = np.array(list(product(x1, x2, x3, x4)))
+    lb, ub, A = get_constraint_matrix(start_time, min_time, end_time)
+    X = A @ grid.T
+    mask = (X >= lb[:, None]) & (X <= ub[:, None])  # (4,num_points) sized mask of Boolean values
+    feasible_points_mask = mask.all(axis=0) # (num_points, ) sized mask of indices
+    feasible_set = grid[feasible_points_mask]
+
+    return feasible_set
+
+def get_constraint_matrix(start_time, min_time, end_time, dim=4):
     """ method to return the linear constraints matrix and upper/lower bounds, as np.arrays, for 4 sprays."""
     lb = np.array([start_time, min_time, min_time, min_time, -np.inf])
     ub = np.array([np.inf, np.inf, np.inf, np.inf, end_time])
     matrix = np.eye(N=5, M=4)
     matrix[1,0], matrix[2,1], matrix[3,2] = -1, -1, -1
     matrix[-1,-1] = 1
-    # print(matrix)
+    
+    if dim==3:
+        lb = np.array([start_time*2, min_time, min_time, -np.inf])
+        ub = np.array([np.inf, np.inf, np.inf, end_time])
+        matrix = np.eye(N=4, M=3)
+        matrix[1,0], matrix[2,1], matrix[3,2] = -1, -1, 1
+    
     return lb, ub, matrix
 
 

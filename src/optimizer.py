@@ -53,7 +53,6 @@ class Optimizer:
         # have to reshape asset map to risk map dims
         asset_map_reshaped = asset_map.reshape(self.probMap.gridDim[0], self.x_scaleFactor, self.probMap.gridDim[1], self.y_scaleFactor).sum(axis=(1,3)) / (self.x_scaleFactor * self.y_scaleFactor)
         self.asset_map = asset_map_reshaped 
-        temp_field = self.temp_field
 
         idx_nonzero_asset = np.where( self.asset_map != 0)
         asset_x = np.asarray(idx_nonzero_asset[0], dtype=np.int32) # (n_assets, )

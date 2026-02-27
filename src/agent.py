@@ -4,9 +4,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.ndimage import zoom
 
-from .baseClasses import wildFireModel, experimental_params, probabilisticMap
-from .utils import *
-from .optimizer import Optimizer
+from src.baseClasses import wildFireModel, experimental_params, probabilisticMap
+from src.utils import *
+from src.optimizer import Optimizer
 
 class Agent:
     def __init__(self, kappa, eps, alpha, q, x_min, x_max, Nx, y_min, y_max, Ny, dt, time_step, num_trials, tol, gridDim, fuel_properties, default_wind, default_u0, get_asset_value_map):
@@ -21,7 +21,7 @@ class Agent:
         self.gridDim = gridDim
         self.num_trials = num_trials
         self.tol = tol
-        self.assetMap = None        
+        self.assetMap = None    
     
     def optimize_standard(self, probMap, numPoints, shift, drop_vol,fire_fields, u_pc, b0_fields, save, time, delta_time=None, plot_optimizer_results=False):
         self.optimizer = Optimizer(probMap, fire_fields)
@@ -79,9 +79,10 @@ class Agent:
 
     
     def first_step(self, varying_param, save):
-        if self.current_time != 0:
+        if False: # self.current_time != 0:
             print("Reinitialize the agent.")
         else:
+            default_params = self.default_modelParams
             default_b0, default_Upc, asset_valueMap = self.expParams.get_default_domain(self.default_modelParams)
             probMap = probabilisticMap(self.default_modelParams, self.expParams, self.gridDim, default_b0, default_Upc)
             result, var_varied, fire_fields, old_fuel_fields = probMap.run_varying_trials(varying_param, self.num_trials, self.tol, save)
@@ -93,7 +94,7 @@ class Agent:
     
     def step(self, fire_fields, u_pc, b0_fields, save, init_time, end_time):
 
-        self.current_time = init_time
+        # self.current_time = init_time
         Nt = int(np.rint((end_time - init_time)/self.dt))
         kappa, eps, alpha  = self.default_modelParams.kappa, self.default_modelParams.eps, self.default_modelParams.alpha, 
         q, x_min, x_max, = self.default_modelParams.q, self.default_modelParams.xmin, self.default_modelParams.xmax
@@ -106,7 +107,7 @@ class Agent:
         result, fire_fields, fuel_fields = probMap.run_trials_from_fields(self.tol, save, fire_fields, b0_fields)
         risk_idx = probMap.compute_probabilites(result)
        #  print(f"Simulated time: {init_time} : {end_time}")
-        self.current_time = end_time
+        # self.current_time = end_time
 
         return risk_idx, fire_fields, fuel_fields, probMap
         

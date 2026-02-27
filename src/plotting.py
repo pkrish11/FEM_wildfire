@@ -9,10 +9,9 @@ Also overlayed wind on 2d initial fire field.
 Takes x_min, x_max, Nx, y_min, y_max, Ny, getAsset func, fuel_properties.
 """
 def plot_initial_domain(x_min, x_max, Nx, y_min, y_max, Ny, getAsset, fuel_properties, wind_field, default_u0):
-    X, Y = np.meshgrid(np.linspace(x_min, x_max, Nx), np.linspace(y_min, y_max, Ny))
-    default_b0, default_u_pc = get_default_domain(fuel_properties, x_min, x_max, y_min, y_max, Nx, Ny)
-    asset_map = getAsset(np.zeros((int(Ny//2), int(Nx/2))))
-    asset_map = zoom(asset_map, zoom=2, order=1) # zoom asset map to fit domain.
+    X, Y = np.meshgrid(np.linspace(x_min, x_max, num=Nx), np.linspace(y_min, y_max, num=Ny))
+    default_b0 = np.zeros((Nx, Ny)) #, default_u_pc = get_default_domain(fuel_properties, x_min, x_max, y_min, y_max, Nx, Ny)
+    asset_map, b0, u_pc = getAsset(default_b0, default_b0)
     
     # make figure
     fig = plt.figure(figsize=(12,5))
@@ -32,7 +31,7 @@ def plot_initial_domain(x_min, x_max, Nx, y_min, y_max, Ny, getAsset, fuel_prope
     ax2.set_title("Initial Fire and Wind Field", fontsize=20)
 
     # add initial fuel field
-    im2 = ax3.imshow(default_b0, extent=(x_min, x_max, y_min, y_max), origin='lower')
+    im2 = ax3.imshow(u_pc, extent=(x_min, x_max, y_min, y_max), origin='lower')
     # cmap2 = fig.colorbar(im2)
     ax3.imshow(asset_map, cmap='gray', origin='lower', alpha=0.3, extent=(x_min, x_max, y_min, y_max)) # overlay asset map
     ax3.text(-50, -25, "Forest Cover\n $\\beta=0.9$ \n $u_{pc}=3.5$",color='white',fontsize=15,ha='center',va='center')

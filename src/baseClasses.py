@@ -3,6 +3,16 @@ from wildfire import wildfire
 import numpy as np
 import matplotlib.pyplot as plt
 
+class PosFunc:
+    def __init__(self, a, c, x_center, y_center, dx, dy):
+        self.a, self.c = a, c
+        self.xc, self.yc = x_center, y_center
+        self.dx, self.dy = dx, dy
+    def __call__(self, x, y):
+        xc = self.xc + self.dx
+        yc = self.yc + self.dy
+        return self.a * np.exp(-self.c * ((x-xc)**2 + (y-yc)**2))
+
 '''
 Model Params class, static
 '''
@@ -44,27 +54,42 @@ class experimental_params:
         mean = varying_param[1]
         std = varying_param[2]
 
-        if varying_param[0]=="wind":
+        """if varying_param[0]=="wind":
             wind_dirs = (np.random.randn(num_trials) * std) + mean
             amplitude = varying_param[3]
             wind_funcs = [lambda x,y,t: (amplitude*np.cos(direction)+x*0, amplitude*np.sin(direction)+x*0) for direction in wind_dirs]
-            return wind_dirs, wind_funcs
+            return wind_dirs, wind_funcs"""
 
-        elif varying_param[0]=="position":
+        if varying_param[0]=="position":
             x_center = modelParams.xmin + (modelParams.xmax-modelParams.xmin)/4
             y_center = modelParams.ymin + (modelParams.ymax-modelParams.ymin)/4
             a,c = varying_param[3], varying_param[1]
             perturbations = np.random.rand(num_trials, 2) * std
-            pos_funcs = [
-            lambda x, y, dx=dx, dy=dy: a * np.exp(-c * ((x - (x_center + dx))**2 + (y - (y_center + dy))**2))
-            for dx, dy in perturbations
-            ]  
+            pos_funcs = [PosFunc(a, c, x_center, y_center, dx, dy) for dx, dy in perturbations]
+            #pos_funcs = [
+            #lambda x, y, dx=dx, dy=dy: a * np.exp(-c * ((x - (x_center + dx))**2 + (y - (y_center + dy))**2))
+            #for dx, dy in perturbations
+            #]  
             return perturbations, pos_funcs
 
         else:
             print("No parameter specified for varying, use default functions")
             return None
-    
+
+    def b0(self, x,y, xmid, ymid, forest_beta, grass_beta, shrub_beta):
+        x_rows, x_cols = x.shape
+        y_rows, y_cols = y.shape
+        B = np.where(x <= xmid, forest_beta, grass_beta).astype(float)
+        shrub_mask = (x >= xmid) & (y <= ymid)   
+        B[shrub_mask] = shrub_beta
+
+        # homogenous dirichlet boundary conditions
+        B[0,:] = np.zeros(x_cols)
+        B[-1,:] = np.zeros(x_cols)
+        B[:,0] = np.zeros(y_rows)
+        B[:,-1] = np.zeros(y_rows)
+        return B
+            
     def get_default_domain(self, modelParams):
         # returns the default domain with 3 materials, forest on left half and grass/shurbs on right half
         # for fuel we want to return a function that can interpolate on X,Y
@@ -75,24 +100,12 @@ class experimental_params:
         xmid = (modelParams.xmin + modelParams.xmax) // 2
         ymid = (modelParams.ymin + modelParams.ymax) // 2
 
-        def b0(x,y):
-            x_rows, x_cols = x.shape
-            y_rows, y_cols = y.shape
-            B = np.where(x <= xmid, forest_beta, grass_beta).astype(float)
-            shrub_mask = (x >= xmid) & (y <= ymid)   
-            B[shrub_mask] = shrub_beta
-
-            # homogenous dirichlet boundary conditions
-            B[0,:] = np.zeros(x_cols)
-            B[-1,:] = np.zeros(x_cols)
-            B[:,0] = np.zeros(y_rows)
-            B[:,-1] = np.zeros(y_rows)
-            return B
         
         x_range = np.linspace(modelParams.xmin, modelParams.xmax, modelParams.Nx)
         y_range = np.linspace(modelParams.ymin, modelParams.ymax, modelParams.Ny)
         X, Y = np.meshgrid(x_range, y_range)
-        B= b0(X,Y)
+        B= self.b0(X,Y, xmid, ymid, forest_beta, grass_beta, shrub_beta)
+        
         u_pc = np.zeros_like(B)
         u_pc[B==forest_beta] = self.fuel_properties["forest_u"]
         u_pc[B==grass_beta] = self.fuel_properties["grass_u"]
