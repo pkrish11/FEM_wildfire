@@ -31,9 +31,9 @@ fuel_properties = {"forest_beta":0.9, "forest_u":3.5, "shrub_beta":0.45, "shrub_
 varying_wind = ["wind", np.pi/4, np.pi/2, 1.5]
 varying_position = ["position", 5e-3, 10, 6.]
 save = [False]
-numPoints = 11
-shift= 8
-drop_volume = 4
+numPoints = 11      # height of water drop
+shift= 8            # width of water drop 
+drop_volume = 4     # volume of water dropped : controls the reduction in fire temperature
 
 ###### 
 # DEFINE CHANGING WIND FUNCTIONS 
